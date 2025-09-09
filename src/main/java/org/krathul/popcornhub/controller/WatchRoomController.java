@@ -12,14 +12,18 @@ import org.springframework.stereotype.Controller;
 public class WatchRoomController {
     private SimpMessagingTemplate messageTemplate;
 
+    public WatchRoomController(SimpMessagingTemplate simpMessagingTemplate) {
+        this.messageTemplate = simpMessagingTemplate;
+    }
+
     @MessageMapping("/chat/{roomId}")
     public void sendMessage(@DestinationVariable String roomId, @Payload Message message) {
         messageTemplate.convertAndSend("topic/chat/" + roomId, message.payload);
     }
 
     @SubscribeMapping("/join/{roomId}")
-    public void joinChat(@DestinationVariable String roomId, @Payload Message message) {
-        messageTemplate.convertAndSend("topic/chat/" + roomId, message.sender + "has joined the chat!");
+    public void joinChat(@DestinationVariable String roomId) {
+        messageTemplate.convertAndSend("/topic/chat/" + roomId, "new user has joined the chat!");
     }
 
     @MessageMapping("/sync/{roomId}")

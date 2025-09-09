@@ -19,8 +19,8 @@ public class WatchRoomService {
     private WatchRoomRepository roomRepository;
 
     private String generateRoomId() {
-        String IdPrefix = UUID.randomUUID().toString().substring(0, 6);
-        return IdPrefix.toLowerCase();
+        String idPrefix = UUID.randomUUID().toString().substring(0, 6);
+        return idPrefix.toLowerCase();
     }
 
     public WatchRoomService(WatchRoomRepository roomRepository) {

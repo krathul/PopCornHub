@@ -1,27 +1,26 @@
 package org.krathul.popcornhub.controller;
 
-import java.util.ArrayList;
-
 import org.krathul.popcornhub.model.WatchRoom;
 import org.krathul.popcornhub.service.WatchRoomService;
+
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.servlet.http.HttpSession;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 @RequestMapping("/api")
 public class HubController {
     private WatchRoomService watchRoomService;
+    private ObjectMapper objectMapper;
 
     public HubController(WatchRoomService watchRoomService) {
         this.watchRoomService = watchRoomService;
+        this.objectMapper = new ObjectMapper();
     }
 
     /**
@@ -31,9 +30,12 @@ public class HubController {
      * @return roomID for the created room
      */
     @PutMapping("/create")
-    public ResponseEntity<String> createRoom(@RequestBody WatchRoom skeleton) {
-        WatchRoom newWatchRoom = watchRoomService.createRoom(skeleton.getRoomOwner());
-        return ResponseEntity.ok(newWatchRoom.getRoomID());
+    public ResponseEntity<?> createRoom(HttpSession session) {
+        WatchRoom newWatchRoom = watchRoomService.createRoom(session.getId());
+        ObjectNode objectNode = objectMapper.createObjectNode();
+        objectNode.put("roomId", newWatchRoom.getRoomID());
+
+        return ResponseEntity.ok(objectNode);
     }
 
     /**
@@ -41,10 +43,17 @@ public class HubController {
      * @param roomId
      * @return roomAttendees of the room
      */
-    @GetMapping("/get/{roomId}")
-    public ResponseEntity<ArrayList<String>> getRoom(@PathVariable String roomId) {
+    @GetMapping("/get")
+    public ResponseEntity<?> getRoom(@RequestParam String roomId, HttpSession session) {
+        if (session.isNew())
+            System.out.println("This is session is new");
         return watchRoomService.findRoom(roomId)
-                .map(watchRoom -> ResponseEntity.ok(watchRoom.getRoomAttendees()))
+                .map(watchRoom -> {
+                    ObjectNode objectNode = objectMapper.createObjectNode();
+                    objectNode.putPOJO("roomJoinees", watchRoom.getRoomAttendees());
+
+                    return ResponseEntity.ok(objectNode);
+                })
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -55,7 +64,7 @@ public class HubController {
      * @return boolean
      */
     @PostMapping("/join/{roomId}")
-    public ResponseEntity<?> joinRoom(@PathVariable String roomId, @RequestBody String user) {
+    public ResponseEntity<?> joinRoom(@PathVariable String roomId, @RequestBody String user, HttpSession session) {
         if (watchRoomService.addToRoom(roomId, user))
             return ResponseEntity.ok(null);
 
